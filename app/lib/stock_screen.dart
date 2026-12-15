@@ -1,5 +1,4 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'entry_form.dart';
@@ -28,12 +27,15 @@ class StokEkrani extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AsyncGorunus<StokSecimleri>(
-      yukle: StokServisi.secimler,
-      bosdur: (s) => s.regionlar.isEmpty || s.dermanlar.isEmpty,
-      bosIkon: Icons.inventory_2_outlined,
-      bosMetn: t('region_derman_teyin_edilmeyib'),
-      qur: (context, s) => _StokForma(secimler: s, aktiv: aktiv),
+    return TickerMode(
+      enabled: aktiv,
+      child: AsyncGorunus<StokSecimleri>(
+        yukle: StokServisi.secimler,
+        bosdur: (s) => s.regionlar.isEmpty || s.dermanlar.isEmpty,
+        bosIkon: Icons.inventory_2_outlined,
+        bosMetn: t('region_derman_teyin_edilmeyib'),
+        qur: (context, s) => _StokForma(secimler: s, aktiv: aktiv),
+      ),
     );
   }
 }
@@ -55,7 +57,6 @@ class _StokFormaState extends State<_StokForma> with WidgetsBindingObserver {
   int _acar = 0;
   int _sorguSayi = 0;
   bool _aktiv = true;
-  Timer? _timer;
   StokNeticesi? _son;
 
   @override
@@ -63,7 +64,6 @@ class _StokFormaState extends State<_StokForma> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     StokTalebServisi.deyisdi.addListener(_yenile);
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _yenile());
   }
 
   void _yenile() {
@@ -75,6 +75,24 @@ class _StokFormaState extends State<_StokForma> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant _StokForma oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final onceki = oldWidget.secimler;
+    final yeni = widget.secimler;
+    final deyisib =
+        !listEquals(
+          onceki.regionlar.map((r) => (r.id, r.ad)).toList(),
+          yeni.regionlar.map((r) => (r.id, r.ad)).toList(),
+        ) ||
+        !listEquals(
+          onceki.dermanlar.map((d) => (d.id, d.ad, d.sira)).toList(),
+          yeni.dermanlar.map((d) => (d.id, d.ad, d.sira)).toList(),
+        );
+    if (deyisib) {
+      if (!yeni.regionlar.any((r) => r.id == _region)) {
+        _region = yeni.regionlar.first.id;
+      }
+      if (!yeni.dermanlar.any((d) => d.id == _derman)) _derman = 0;
+      _acar++;
+    }
     if (widget.aktiv && !oldWidget.aktiv) _yenile();
   }
 
@@ -86,7 +104,6 @@ class _StokFormaState extends State<_StokForma> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _timer?.cancel();
     StokTalebServisi.deyisdi.removeListener(_yenile);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -165,6 +182,12 @@ class _StokFormaState extends State<_StokForma> with WidgetsBindingObserver {
                   children: [
                     Expanded(
                       child: DropdownMenu<int>(
+                        key: ValueKey(
+                          s.regionlar
+                              .map((r) => (r.id, r.ad))
+                              .toList()
+                              .toString(),
+                        ),
                         initialSelection: _region,
                         label: Text(t('region')),
                         expandedInsets: EdgeInsets.zero,
@@ -201,7 +224,9 @@ class _StokFormaState extends State<_StokForma> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 8),
                 DropdownMenu<int>(
-                  key: ValueKey('medicine-${Localizations.localeOf(context)}'),
+                  key: ValueKey(
+                    'medicine-${Localizations.localeOf(context)}-${s.dermanlar.map((d) => (d.id, d.ad)).toList()}',
+                  ),
                   initialSelection: _derman,
                   label: Text(t('derman')),
                   expandedInsets: EdgeInsets.zero,

@@ -158,7 +158,10 @@ class _HomeShellState extends State<HomeShell>
             index: i,
             children: [
               for (var j = 0; j < tablar.length; j++)
-                HeroMode(enabled: j == i, child: tablar[j].page),
+                TickerMode(
+                  enabled: j == i,
+                  child: HeroMode(enabled: j == i, child: tablar[j].page),
+                ),
             ],
           ),
           bottomNavigationBar: tablar.length < 2

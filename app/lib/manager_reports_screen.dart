@@ -32,14 +32,31 @@ class MenecerHesabatlarEkrani extends StatelessWidget {
           ],
         ),
         Expanded(
-          child: TabBarView(
-            controller: controller,
-            children: [
-              StokTalebleriEkrani(menecer: true, sehife: false),
-              QrafiklerEkrani(menecer: true),
-              GeriQaytarmalarEkrani(key: ValueKey(geriQaytarmaAcari)),
-              QiymetlerEkrani(),
-            ],
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => TabBarView(
+              controller: controller,
+              children: [
+                TickerMode(
+                  enabled: controller.index == 0,
+                  child: StokTalebleriEkrani(menecer: true, sehife: false),
+                ),
+                TickerMode(
+                  enabled: controller.index == 1,
+                  child: QrafiklerEkrani(menecer: true),
+                ),
+                TickerMode(
+                  enabled: controller.index == 2,
+                  child: GeriQaytarmalarEkrani(
+                    key: ValueKey(geriQaytarmaAcari),
+                  ),
+                ),
+                TickerMode(
+                  enabled: controller.index == 3,
+                  child: QiymetlerEkrani(),
+                ),
+              ],
+            ),
           ),
         ),
       ],

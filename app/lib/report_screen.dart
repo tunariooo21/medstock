@@ -55,6 +55,25 @@ class _HesabatFormaState extends State<_HesabatForma> {
     _say = Map.of(_hesabat.say);
   }
 
+  @override
+  void didUpdateWidget(covariant _HesabatForma oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_mesgul) return;
+    final yeni = widget.melumat.hesabat;
+    if (!_deyisib || !yeni.redakteOlunaBiler || yeni.id != _hesabat.id) {
+      _say = Map.of(yeni.say);
+      _deyisib = false;
+    }
+    _hesabat = yeni;
+    final hekimIdleri = _hekimIdleri;
+    final dermanIdleri = _dermanlar.map((d) => d.id).toSet();
+    _say.removeWhere((acar, _) {
+      final idler = acar.split(':');
+      return !hekimIdleri.contains(int.parse(idler[0])) ||
+          !dermanIdleri.contains(int.parse(idler[1]));
+    });
+  }
+
   String _acar(int hekimId, int dermanId) => '$hekimId:$dermanId';
 
   void _bildir(String metn, {bool xeta = false}) {

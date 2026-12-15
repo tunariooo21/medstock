@@ -218,6 +218,76 @@ class _HalGorunusu extends StatelessWidget {
 
 /// Dörd halı (yüklənir, server oyanır, xəta, boşdur) bir yerdə idarə edir.
 /// Hər ekranda eyni şəkildə istifadə olunacaq.
+class CanliYenileme extends StatefulWidget {
+  final Future<void> Function() yenile;
+  final Widget child;
+
+  const CanliYenileme({super.key, required this.yenile, required this.child});
+
+  @override
+  State<CanliYenileme> createState() => _CanliYenilemeState();
+}
+
+class _CanliYenilemeState extends State<CanliYenileme>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+  bool _mesgul = false;
+  bool _gorunur = false;
+  bool _hazir = false;
+  bool _onPlanda = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _onPlanda =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _yenile());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final gorunur =
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (_hazir && gorunur && !_gorunur) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _yenile());
+    }
+    _gorunur = gorunur;
+    _hazir = true;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _onPlanda = state == AppLifecycleState.resumed;
+    if (_onPlanda) _yenile();
+  }
+
+  Future<void> _yenile() async {
+    if (!mounted || !_gorunur || !_onPlanda || _mesgul) return;
+    _mesgul = true;
+    try {
+      await widget.yenile();
+    } catch (_) {
+      // Avtomatik yenilənmə xətası ekranı pozmamalıdır.
+    } finally {
+      _mesgul = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class AsyncGorunus<T> extends StatefulWidget {
   final Future<T> Function() yukle;
   final Widget Function(BuildContext context, T data) qur;
@@ -252,6 +322,8 @@ class AsyncGorunus<T> extends StatefulWidget {
 
 class _AsyncGorunusState<T> extends State<AsyncGorunus<T>> {
   late Future<T> _future;
+  T? _melumat;
+  bool _yuklenir = false;
   Timer? _timer;
   bool _oyanir = false;
 
@@ -262,14 +334,22 @@ class _AsyncGorunusState<T> extends State<AsyncGorunus<T>> {
   }
 
   void _basla() {
+    _yuklenir = true;
     _timer?.cancel();
     _oyanir = false;
     _timer = Timer(widget.serverOyanirGecikmesi, () {
       if (mounted) setState(() => _oyanir = true);
     });
     _future = widget.yukle().timeout(widget.umumiLimit).whenComplete(() {
+      _yuklenir = false;
       _timer?.cancel();
     });
+  }
+
+  Future<void> _yenile() async {
+    if (_yuklenir) return;
+    setState(_basla);
+    await _future.then<void>((_) {}, onError: (Object _, StackTrace _) {});
   }
 
   @override
@@ -280,31 +360,38 @@ class _AsyncGorunusState<T> extends State<AsyncGorunus<T>> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<T>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return Column(
-            children: [
-              if (_oyanir) const ServerOyanirZolagi(),
-              const Expanded(child: YuklenirSkelet()),
-            ],
-          );
-        }
-        if (snapshot.hasError) {
-          return XetaHali(onYeniden: () => setState(_basla));
-        }
-        final data = snapshot.data as T;
-        if (widget.bosdur?.call(data) ?? false) {
-          return BosHal(
-            ikon: widget.bosIkon,
-            metn: widget.bosMetn,
-            duymeAdi: widget.bosDuymeAdi,
-            duymeEmeliyyati: widget.bosDuymeEmeliyyati,
-          );
-        }
-        return widget.qur(context, data);
-      },
+    return CanliYenileme(
+      yenile: _yenile,
+      child: FutureBuilder<T>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done &&
+              snapshot.hasData) {
+            _melumat = snapshot.data;
+          }
+          if (_melumat == null) {
+            if (snapshot.hasError) {
+              return XetaHali(onYeniden: () => setState(_basla));
+            }
+            return Column(
+              children: [
+                if (_oyanir) const ServerOyanirZolagi(),
+                const Expanded(child: YuklenirSkelet()),
+              ],
+            );
+          }
+          final data = _melumat as T;
+          if (widget.bosdur?.call(data) ?? false) {
+            return BosHal(
+              ikon: widget.bosIkon,
+              metn: widget.bosMetn,
+              duymeAdi: widget.bosDuymeAdi,
+              duymeEmeliyyati: widget.bosDuymeEmeliyyati,
+            );
+          }
+          return widget.qur(context, data);
+        },
+      ),
     );
   }
 }

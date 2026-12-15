@@ -60,7 +60,14 @@ class _QrafiklerEkraniState extends State<QrafiklerEkrani> {
   Future<void> _regionlariYukle() async {
     try {
       final r = await XulaseServisi.regionlar();
-      if (mounted) setState(() => _regionlar = r);
+      if (mounted) {
+        setState(() {
+          _regionlar = r;
+          if (_region != null && !r.any((item) => item.id == _region)) {
+            _region = null;
+          }
+        });
+      }
     } catch (_) {
       // Region siyahısı gəlməsə, yalnız "Bütün regionlar" qalır
     }
@@ -99,7 +106,7 @@ class _QrafiklerEkraniState extends State<QrafiklerEkrani> {
               Expanded(
                 child: DropdownMenu<int>(
                   key: ValueKey(
-                    '${_regionlar.length}-${Localizations.localeOf(context)}',
+                    '${_regionlar.map((r) => (r.id, r.ad)).toList()}-${Localizations.localeOf(context)}',
                   ),
                   initialSelection: _region ?? 0,
                   expandedInsets: EdgeInsets.zero,
@@ -134,16 +141,19 @@ class _QrafiklerEkraniState extends State<QrafiklerEkrani> {
       ],
     );
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: widget.menecer
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _doldur,
-              icon: const Icon(Icons.edit_note),
-              label: Text(t('Hesabatı doldur')),
-            ),
-      body: govde,
+    return CanliYenileme(
+      yenile: _regionlariYukle,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: widget.menecer
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: _doldur,
+                icon: const Icon(Icons.edit_note),
+                label: Text(t('Hesabatı doldur')),
+              ),
+        body: govde,
+      ),
     );
   }
 }
