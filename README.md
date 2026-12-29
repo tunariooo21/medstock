@@ -24,19 +24,20 @@ Admin (brauzer) ──────────────/admin (SQLAdmin)┘
 - Web tətbiq (GitHub Pages): <https://tunariooo21.github.io/medstock-app/>
 - Android APK (son buraxılış): <https://github.com/tunariooo21/medstock-app/releases/latest/download/MedStock.apk>
 
-## Versiya və uyğunluq (v1.1.0)
+## Versiya və uyğunluq (v1.1.1)
 
 | Komponent | Repo | Versiya (git tag) |
 |---|---|---|
-| Tətbiq (Flutter, web + APK) | <https://github.com/tunariooo21/medstock-app> | **v1.1.0** |
-| API (FastAPI) | <https://github.com/tunariooo21/medstock-api> | **v1.1.0** |
+| Tətbiq (Flutter, web + APK) | <https://github.com/tunariooo21/medstock-app> | **v1.1.1** |
+| API (FastAPI) | <https://github.com/tunariooo21/medstock-api> | **v1.1.1** |
 
-- **Tətbiq v1.1.0 ↔ API v1.1.0** birlikdə işləyir. Hər iki repo yoxlamaya hazır
-  vəziyyətdə `v1.1.0` tag-i ilə işarələnib.
-- APK GitHub Releases (`v1.1.0`) bölməsində yerləşdirilib; web tətbiq `gh-pages`
+- **Tətbiq v1.1.1 ↔ API v1.1.1** birlikdə işləyir. Hər iki repo yoxlamaya hazır
+  vəziyyətdə `v1.1.1` tag-i ilə işarələnib.
+- APK GitHub Releases (`v1.1.1`) bölməsində yerləşdirilib; web tətbiq `gh-pages`
   branch-indən yayımlanır.
-- Köhnə v1.0.0 tətbiqi API v1.1.0 ilə əsas funksiyalar üzrə işləyir, lakin N3–N5
-  dəyişikliklərinin tam görünüşü üçün tətbiqi də v1.1.0-a yeniləyin.
+- Köhnə v1.1.0 tətbiqi API v1.1.1 ilə əsas funksiyalar üzrə işləyir, lakin
+  nümayəndə təcridi, dərman rənglərinin unikallığı və düzəldilmiş Excel izahı üçün
+  tətbiqi də v1.1.1-ə yeniləyin.
 
 ## Nə hazırdır (qısa)
 
@@ -58,6 +59,16 @@ Admin (brauzer) ──────────────/admin (SQLAdmin)┘
   “Server oyanır”, “İnternet yoxdur” vəziyyətləri var; texniki xəta mətnləri göstərilmir.
 - **Rəqəmlərin uyğunluğu (N5):** qrafik, stok kartları, `/reports/summary` və Excel
   ixracı eyni net satış mənbəyindən hesablanır.
+- **Nümayəndə təcridi (v1.1.1):** nümayəndə tarixçədə yalnız öz qeydlərini və ümumi
+  daxilolmaları görür; eyni regiondakı digər nümayəndənin adı və fəaliyyəti görünmür,
+  auditə də yalnız öz qeydi üçün baxa bilir. Menecer yalnız öz işçilərini görür.
+- **Dərman rəngləri (v1.1.1):** hər aktiv dərmanın sabit, unikal rəngi var; iki fərqli
+  dərman eyni rəngdə görünmür.
+- **Baza və demo məlumatlar (2026-12-29):** yalnız 6 real istifadəçi qalıb (müvəqqəti
+  test hesabları silinib); sentyabr–dekabr 2026 stok hərəkətləri və reseptləri
+  realistik yenidən qurulub (hər yerdə resept sayı satışdan çoxdur); bütün
+  nümayəndələrin hesabatları `qaralama` statusundadır (heç biri göndərilməyib),
+  noyabr hesabatlarındakı həkim × dərman sayları realistikdir.
 
 ## Sənədlər və yoxlamalar
 
@@ -67,4 +78,5 @@ Admin (brauzer) ──────────────/admin (SQLAdmin)┘
   <https://github.com/tunariooo21/medstock-app/blob/main/README.md>
 - GitHub Actions: `medstock-api`-də gündəlik `/health` yoxlaması və backend testləri;
   `medstock-app`-də `flutter analyze` + `flutter test`.
-- Test hesabları və parollar repoda/təhvil sənədində göstərilmir — ayrıca təqdim olunur.
+- Hesabların parolları repoda/təhvil sənədində göstərilmir; müvəqqəti test hesabları
+  2026-12-29-da silinib, bazada yalnız 6 real hesab qalıb.
